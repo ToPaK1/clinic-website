@@ -66,4 +66,13 @@ const seedDoctors = db.transaction(() => {
 });
 seedDoctors();
 
+// Backfill portraits for the original three demo rows in databases that were
+// created before the expanded directory was added.
+const backfillPortrait = db.prepare(
+  "UPDATE doctors SET bio = ?, image_url = ? WHERE name = ? AND (image_url IS NULL OR image_url = '')"
+);
+backfillPortrait.run("Sample profile for primary care and preventive health.", demoDoctors[0][3], "Dr. Sarah Ahmed");
+backfillPortrait.run("Sample profile focused on heart health and cardiovascular care.", demoDoctors[1][3], "Dr. Omar Hassan");
+backfillPortrait.run("Sample profile for children's health, growth and development.", demoDoctors[2][3], "Dr. Mariam Ali");
+
 export default db;
