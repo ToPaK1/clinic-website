@@ -43,15 +43,36 @@ db.exec(`
   );
 `);
 
-const doctorCount = db.prepare("SELECT COUNT(*) AS count FROM doctors").get().count;
-if (doctorCount === 0) {
-  const insert = db.prepare("INSERT INTO doctors (name, specialty, bio) VALUES (?, ?, ?)");
-  const seed = db.transaction(() => {
-    insert.run("Dr. Sarah Ahmed", "General Medicine", "Primary care and preventive health.");
-    insert.run("Dr. Omar Hassan", "Cardiology", "Heart health and cardiovascular care.");
-    insert.run("Dr. Mariam Ali", "Pediatrics", "Healthcare for infants, children and teens.");
-  });
-  seed();
-}
+// Demo directory profiles. Replace these sample entries with your clinic's
+// approved doctor roster and authorized portraits before using this site in production.
+const demoDoctors = [
+  ["Dr. Sarah Ahmed", "General Medicine", "Sample profile for primary care and preventive health.", "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=720&q=85"],
+  ["Dr. Omar Hassan", "Cardiology", "Sample profile focused on heart health and cardiovascular care.", "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=720&q=85"],
+  ["Dr. Mariam Ali", "Pediatrics", "Sample profile for children's health, growth and development.", "https://images.unsplash.com/photo-1594824476967-48c8b964273f?auto=format&fit=crop&w=720&q=85"],
+  ["Dr. Youssef Khaled", "Dermatology", "Sample profile for skin, hair and nail care.", "https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=720&q=85"],
+  ["Dr. Nour El Din", "Neurology", "Sample profile for brain, nerve and neurological care.", "https://images.unsplash.com/photo-1582750433449-648ed127bb54?auto=format&fit=crop&w=720&q=85"],
+  ["Dr. Farah Mostafa", "Orthopedics", "Sample profile for bones, joints and musculoskeletal care.", "https://images.unsplash.com/photo-1612531386530-97286d97c2d2?auto=format&fit=crop&w=720&q=85"],
+  ["Dr. Karim Adel", "Dentistry", "Sample profile for preventive and general dental care.", "https://images.unsplash.com/photo-1622902046580-2b47f47f5471?auto=format&fit=crop&w=720&q=85"],
+  ["Dr. Lina Samir", "Obstetrics & Gynecology", "Sample profile for women's health and wellness.", "https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=720&q=85"],
+  ["Dr. Amr Fathy", "Ophthalmology", "Sample profile for eye health and vision care.", "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=720&q=85"]
+];
+const insertDoctor = db.prepare(
+  "INSERT INTO doctors (name, specialty, bio, image_url) SELECT ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM doctors WHERE name = ?)"
+);
+const seedDoctors = db.transaction(() => {
+  for (const [name, specialty, bio, imageUrl] of demoDoctors) {
+    insertDoctor.run(name, specialty, bio, imageUrl, name);
+  }
+});
+seedDoctors();
+
+// Backfill portraits for the original three demo rows in databases that were
+// created before the expanded directory was added.
+const backfillPortrait = db.prepare(
+  "UPDATE doctors SET bio = ?, image_url = ? WHERE name = ? AND (image_url IS NULL OR image_url = '')"
+);
+backfillPortrait.run("Sample profile for primary care and preventive health.", demoDoctors[0][3], "Dr. Sarah Ahmed");
+backfillPortrait.run("Sample profile focused on heart health and cardiovascular care.", demoDoctors[1][3], "Dr. Omar Hassan");
+backfillPortrait.run("Sample profile for children's health, growth and development.", demoDoctors[2][3], "Dr. Mariam Ali");
 
 export default db;
